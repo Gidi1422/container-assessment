@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: muchtodo-mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      # These credentials initialize MongoDB with a user
+      MONGO_INITDB_ROOT_USERNAME: user
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: muchtodo-db
+    volumes:
+      - muchtodo-data:/data/db
+
+  backend:
+    build: .
+    image: muchtodo-backend:latest
+    container_name: muchtodo-backend
+    restart: always
+    ports:
+      - "3000:8080"
+    env_file:
+      - .env
+    depends_on:
+      - mongodb
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "http://localhost:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  muchtodo-data:

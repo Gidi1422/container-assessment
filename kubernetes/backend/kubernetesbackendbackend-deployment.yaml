@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+  namespace: muchtodo
+  labels:
+    app: muchtodo
+spec:
+  replicas: 2 # Required replica count of 2
+  selector:
+    matchLabels:
+      app: muchtodo
+  template:
+    metadata:
+      labels:
+        app: muchtodo
+    spec:
+      containers:
+        - name: muchtodo-backend
+          image: muchtodo-backend:latest # Image built in Phase 1
+          imagePullPolicy: Never # Crucial for local Kind deployments
+          ports:
+            - containerPort: 3000
+          envFrom:
+            # Load DB_HOST, DB_PORT, APP_PORT from ConfigMap
+            - configMapRef:
+                name: backend-config
+          env:
+            # Load sensitive credentials (DB_USER, DB_PASS) from Secret
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: backend-db-secret
+                  key: DB_USER
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-db-secret
+                  key: DB_PASS
+
+          # Resource limits and requests (required by the assessment)
+          resources:
+            limits:
+              cpu: "300m"
+              memory: "300Mi"
+            requests:
+              cpu: "100m"
+              memory: "150Mi"
+
+          # Health Check Probes (Liveness and Readiness - required by the assessment)
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5

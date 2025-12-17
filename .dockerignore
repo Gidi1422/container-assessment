@@ -1,0 +1,13 @@
+# Ignore dependencies from host
+node_modules
+npm-debug.log
+
+# Ignore Git files
+.git
+.gitignore
+
+# Ignore build artifacts/folders
+scripts
+kubernetes
+evidence
+*.log

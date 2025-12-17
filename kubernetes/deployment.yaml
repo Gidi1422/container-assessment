@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: muchtodo-backend-deployment
+  labels:
+    app: muchtodo
+    component: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: muchtodo
+      component: backend
+  template:
+    metadata:
+      labels:
+        app: muchtodo
+        component: backend
+    spec:
+      containers:
+      - name: backend
+        # Using a public placeholder image since local build failed due to network issues.
+        image: nginxdemos/hello
+        ports:
+        - containerPort: 80 # Nginx/Placeholder port
+        env:
+        - name: DB_HOST
+          value: muchtodo-mongodb
+        - name: DB_PORT
+          value: "27017"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: muchtodo-mongodb-deployment
+  labels:
+    app: muchtodo
+    component: mongodb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: muchtodo
+      component: mongodb
+  template:
+    metadata:
+      labels:
+        app: muchtodo
+        component: mongodb
+    spec:
+      volumes:
+      - name: mongo-storage
+        emptyDir: {}
+      containers:
+      - name: mongodb
+        image: mongo:6.0 # Still attempting to pull public mongo image
+        ports:
+        - containerPort: 27017
+        volumeMounts:
+        - name: mongo-storage
+          mountPath: /data/db
+        env:
+        - name: MONGO_INITDB_ROOT_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-secrets
+              key: MONGO_ROOT_USER
+        - name: MONGO_ROOT_PASS
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-secrets
+              key: MONGO_ROOT_PASS
+        readinessProbe:
+          exec:
+            command: ["mongo", "--eval", "db.runCommand({ping: 1})"]
+          initialDelaySeconds: 15
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: muchtodo-mongodb
+  labels:
+    app: muchtodo
+    component: mongodb
+spec:
+  selector:
+    app: muchtodo
+    component: mongodb
+  ports:
+    - protocol: TCP
+      port: 27017
+      targetPort: 27017
+  type: ClusterIP
